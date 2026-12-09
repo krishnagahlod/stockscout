@@ -59,9 +59,23 @@ export function MetricRow({ metric, value, note }: { metric: MetricKey; value: n
   );
 }
 
-export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
+/** A tiny trend line; colour follows first vs last value. Decorative: the number beside it carries the meaning. */
+export function Sparkline({ values, className }: { values: number[]; className?: string }) {
+  if (values.length < 2) return null;
+  const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
+  const d = values.map((v, i) => `${i ? "L" : "M"}${((i / (values.length - 1)) * 100).toFixed(1)},${(28 - ((v - lo) / span) * 26).toFixed(1)}`).join("");
   return (
-    <div className="rounded-2xl border border-dashed border-slate-200 p-8 text-center">
+    <svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden className={cn("h-8 w-24", className)}>
+      <path d={d} fill="none" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round"
+        className={values[values.length - 1] >= values[0] ? "stroke-emerald-500" : "stroke-rose-500"} />
+    </svg>
+  );
+}
+
+export function Empty({ title, children, icon: Icon }: { title: string; children?: React.ReactNode; icon?: React.ComponentType<{ className?: string }> }) {
+  return (
+    <div className="rounded-3xl border border-dashed border-slate-200 bg-white/40 p-8 text-center">
+      {Icon && <span className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl bg-indigo-50 text-indigo-600" aria-hidden><Icon className="size-6" /></span>}
       <p className="font-semibold text-slate-700">{title}</p>
       {children && <div className="mt-2 text-sm text-slate-500">{children}</div>}
     </div>

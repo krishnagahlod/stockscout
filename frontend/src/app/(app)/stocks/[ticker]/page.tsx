@@ -8,6 +8,7 @@ import { businessVerdict, priceVerdict, stockGlance, trendVerdict, type Verdict 
 import { monthsBetween, rolling, trendSince, worstFall } from "@/lib/risk";
 import { eventSummary, type StockEvent } from "@/lib/events";
 import { adjustForSplits, peBand } from "@/lib/valuation";
+import { netSales } from "@/lib/portfolio";
 import { crores, niceDate, pct, rupees, shortTicker } from "@/lib/format";
 import { Change, MetricRow, Panel, Sources } from "@/components/kit";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import { PriceChart } from "./price-chart";
 import { NewsPanel } from "./news-panel";
 import { StockTabs } from "./stock-tabs";
 import { AiExplainer } from "./ai-explainer";
+import { WatchButton } from "./watch-button";
 import { Suspense } from "react";
 
 export async function generateMetadata({ params }: { params: Promise<{ ticker: string }> }) {
@@ -51,14 +53,15 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
   const isIndex = stock.sector === "Index";
 
   const nifty = isIndex ? null : await getByTicker(supabase, "^NSEI");
-  const [universe, history, niftyHistory, { data: news }, { data: eventRows }, { data: finRows }, { data: ownRows }] = await Promise.all([
+  const [universe, history, niftyHistory, { data: news }, { data: eventRows }, { data: finRows }, { data: ownRows }, { data: watchRow }] = await Promise.all([
     getUniverse(),
     getPriceHistory(stock.stock_id, 12),
     nifty ? getPriceHistory(nifty.stock_id, 12) : Promise.resolve([]),
     supabase.from("news_items").select("id, title, summary, source, url, sentiment_score, published_at").eq("stock_id", stock.stock_id).order("published_at", { ascending: false }).limit(6),
     supabase.from("stock_events").select("stock_id, kind, event_date, amount, source").eq("stock_id", stock.stock_id),
-    supabase.from("stock_financials").select("freq, period_end, revenue, net_income, eps, operating_cash_flow, total_debt, exceptional, source, filed_on").eq("stock_id", stock.stock_id).order("period_end", { ascending: false }),
+    supabase.from("stock_financials").select("freq, period_end, revenue, net_income, eps, operating_cash_flow, total_debt, exceptional, source, filed_on, excise").eq("stock_id", stock.stock_id).order("period_end", { ascending: false }),
     supabase.from("stock_ownership").select("as_of, insiders, institutions, source, promoter, fii, dii, mutual_funds, retail, pledged").eq("stock_id", stock.stock_id).order("as_of", { ascending: true }),
+    supabase.from("watchlist").select("stock_id").eq("stock_id", stock.stock_id).maybeSingle(),
   ]);
   const events = eventSummary((eventRows ?? []) as StockEvent[], new Date().toISOString().slice(0, 10));
 
@@ -70,10 +73,11 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
   const oneYearWindows = rolling(history, 1);
   const trend = trendSince(history, 50);
 
-  type Fin = { freq: string; period_end: string; revenue: number | null; net_income: number | null; eps: number | null; operating_cash_flow: number | null; total_debt: number | null; exceptional: number | null; source: string; filed_on: string | null };
+  type Fin = { freq: string; period_end: string; revenue: number | null; net_income: number | null; eps: number | null; operating_cash_flow: number | null; total_debt: number | null; exceptional: number | null; source: string; filed_on: string | null; excise: number | null };
   // EPS in filings is as reported then; divide by later splits and bonus issues so years (and the P/E band) compare with today's prices
   const splits = ((eventRows ?? []) as StockEvent[]).filter((e) => e.kind === "split");
-  const allFins = ((finRows ?? []) as Fin[]).map((f) => (f.source === "nse" ? adjustForSplits([f], splits)[0] : f));
+  // sales net of excise duty: it is a tax collected for the government, and ITC's jumped in 2026 (sales would read +44%)
+  const allFins = ((finRows ?? []) as Fin[]).map((f) => ({ ...(f.source === "nse" ? adjustForSplits([f], splits)[0] : f), revenue: netSales(f) }));
   // once a company has filings, show only those: Yahoo defines some lines differently (banks' sales), so mixing misleads
   const fromFilings = allFins.some((f) => f.source === "nse");
   const fins = fromFilings ? allFins.filter((f) => f.source === "nse") : allFins;
@@ -245,7 +249,8 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
       <p className="mt-3 text-xs leading-relaxed text-slate-500">
         {fromFilings ? <>Figures as the company filed them with NSE, for the whole group where it files group results.</> : <>Figures from Yahoo Finance.</>}
         {[...annual, ...quarters].some(oneOff) && <> * Includes one-off items, such as a business sold or a one-time charge, worth at least a tenth of the profit.</>}
-        {fromFilings && <> EPS is adjusted for later splits and bonus issues.</>} ₹ Cr is crores (1 Cr = ₹1,00,00,000).
+        {fromFilings && <> EPS is adjusted for later splits and bonus issues.</>}
+        {fins.some((f) => Number(f.excise ?? 0) > 0) && <> Sales are after excise duty, a tax the company collects for the government.</>} ₹ Cr is crores (1 Cr = ₹1,00,00,000).
       </p>
     </Panel>
   );
@@ -335,6 +340,7 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
           <p className="text-sm text-slate-500">{shortTicker(stock.ticker)} · {stock.sector}{stock.industry && stock.industry !== stock.sector ? ` · ${stock.industry}` : ""}</p>
           <h1 className="font-display text-2xl md:text-3xl font-bold text-slate-900">{stock.name}</h1>
           {!isFund && <p className="mt-1 text-sm text-slate-500">Company size {crores(stock.market_cap_cr)}</p>}
+          {!isIndex && <div className="mt-3"><WatchButton ticker={stock.ticker} watching={!!watchRow} /></div>}
         </div>
         <div className="md:text-right">
           <p className="font-display text-3xl font-bold tabular-nums">{isIndex ? stock.price?.toLocaleString("en-IN", { maximumFractionDigits: 0 }) : rupees(stock.price, true)}</p>

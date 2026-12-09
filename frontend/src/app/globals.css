@@ -99,7 +99,7 @@
     @apply bg-white/70 backdrop-blur-md border border-white/20 shadow-sm;
   }
   .glass-card {
-    @apply bg-white/60 backdrop-blur-xl border border-white/40 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative overflow-hidden;
+    @apply bg-white/70 backdrop-blur-xl border border-slate-200/60 shadow-[0_1px_2px_rgb(15,23,42,0.04),0_8px_30px_rgb(15,23,42,0.04)] relative overflow-hidden;
   }
   .shadow-premium {
     @apply shadow-[0_8px_30px_rgb(0,0,0,0.04)];

@@ -40,7 +40,7 @@ export default async function IdeaPage({ params, searchParams }: { params: Promi
   const asOf = dataAsOf(universe);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="max-w-6xl mx-auto space-y-6">
       <Link href="/ideas" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-indigo-600"><ArrowLeft className="h-4 w-4" />All ideas</Link>
 
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">

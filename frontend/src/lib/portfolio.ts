@@ -92,3 +92,55 @@ export function healthChecks(positions: Position[], sectors: { name: string; wei
   }
   return checks;
 }
+
+export type Flow = { date: string; amount: number }; // money in is negative, money out (or today's value) positive
+
+/** Yearly rate that makes the flows net to zero (XIRR). Bisection: slow but can't diverge. */
+export function xirr(flows: Flow[]): number | null {
+  if (!flows.some((f) => f.amount < 0) || !flows.some((f) => f.amount > 0)) return null;
+  const t0 = Math.min(...flows.map((f) => Date.parse(f.date)));
+  const npv = (r: number) => flows.reduce((a, f) => a + f.amount / Math.pow(1 + r, (Date.parse(f.date) - t0) / (365 * 864e5)), 0);
+  let lo = -0.99, hi = 10;
+  if (npv(lo) * npv(hi) > 0) return null;
+  for (let i = 0; i < 100; i++) {
+    const mid = (lo + hi) / 2;
+    if (npv(lo) * npv(mid) <= 0) hi = mid; else lo = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+/** The same purchases, each put into an index on its purchase day instead. Lots with no date or before the history are skipped. */
+export function sameMoneyIn(lots: { boughtOn: string | null; invested: number; now: number }[], index: { date: string; close: number }[]) {
+  if (!index.length) return null;
+  const closeOn = (d: string) => {
+    let lo = 0, hi = index.length - 1, hit = -1;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (index[m].date <= d) { hit = m; lo = m + 1; } else hi = m - 1; }
+    return hit < 0 ? null : Number(index[hit].close);
+  };
+  const last = Number(index[index.length - 1].close);
+  let invested = 0, value = 0, mine = 0, skipped = 0;
+  for (const l of lots) {
+    const c = l.boughtOn ? closeOn(l.boughtOn) : null;
+    if (!c) { skipped++; continue; }
+    invested += l.invested;
+    mine += l.now;
+    value += (l.invested / c) * last;
+  }
+  return invested ? { invested, value, mine, skipped } : null;
+}
+
+export type Quarter = { period_end: string; filed_on: string | null; revenue: number | null; net_income: number | null; excise?: number | null };
+
+/** Sales after excise duty, a tax the company collects for the government (ITC's tripled in 2026). */
+export const netSales = (f: { revenue: number | null; excise?: number | null }) => (f.revenue == null ? null : Number(f.revenue) - Number(f.excise ?? 0));
+
+/** Results a company reported after `since`: the latest one against the same quarter a year before. */
+export function resultsSince(quarters: Quarter[], since: string) {
+  const after = quarters.filter((q) => (q.filed_on ?? q.period_end) > since).sort((a, b) => b.period_end.localeCompare(a.period_end));
+  if (!after.length) return null;
+  const q = after[0];
+  const yearBefore = `${Number(q.period_end.slice(0, 4)) - 1}${q.period_end.slice(4, 7)}`;
+  const prior = quarters.find((p) => p.period_end.slice(0, 7) === yearBefore);
+  const growth = (now: number | null, then: number | null) => (now != null && then != null && Number(then) > 0 ? Number(now) / Number(then) - 1 : null);
+  return { count: after.length, period_end: q.period_end, sales: growth(netSales(q), prior ? netSales(prior) : null), profit: growth(q.net_income, prior?.net_income ?? null), loss: q.net_income != null && Number(q.net_income) < 0 };
+}

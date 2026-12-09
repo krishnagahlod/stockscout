@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { TrendingUp } from "lucide-react";
+import { BarChart3, BookOpen, Briefcase, GraduationCap, Landmark, ShieldCheck, TrendingUp } from "lucide-react";
 import { MetricRow } from "@/components/kit";
 
 export const metadata = {
@@ -43,6 +43,15 @@ function Logo() {
 }
 
 const rupee = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+
+const TOOLS = [
+  { icon: ShieldCheck, title: "Check a tip", text: "Paste a WhatsApp or Telegram forward. See the company's real numbers and the warning signs: tiny size, sudden spikes, losses, pledged shares." },
+  { icon: BarChart3, title: "Market today", text: "One sentence on what the market did, which industries led, and what the Nifty 50 costs against its own past." },
+  { icon: GraduationCap, title: "Practise first", text: "₹1,00,000 of pretend money at real closing prices, so your first mistakes cost nothing." },
+  { icon: Landmark, title: "Mutual funds", text: "Every direct fund in India, grouped in plain words, starting with the index funds most people begin with." },
+  { icon: Briefcase, title: "Your portfolio, explained", text: "What it's worth, how it compares with the Nifty 50, the worst case, tax if you sold today, and what each company reported since you bought." },
+  { icon: BookOpen, title: "2-minute lessons", text: "Demat, KYC, P/E, ROE and more, each linked from the number it explains." },
+];
 
 export default function Landing() {
   return (
@@ -123,6 +132,19 @@ export default function Landing() {
               ))}
             </ol>
           </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-5 pt-20 md:px-8">
+          <h2 className="max-w-2xl font-display text-3xl font-bold tracking-tight sm:text-4xl">Everything else a first-time investor needs</h2>
+          <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {TOOLS.map(({ icon: Icon, title, text }) => (
+              <li key={title} className="rounded-3xl bg-white p-6 ring-1 ring-slate-200">
+                <span className="grid size-10 place-items-center rounded-2xl bg-indigo-50 text-indigo-600" aria-hidden><Icon className="size-5" /></span>
+                <h3 className="mt-4 font-semibold">{title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{text}</p>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section className="mx-auto grid max-w-6xl gap-12 px-5 py-20 md:px-8 lg:grid-cols-2 lg:items-center">

@@ -52,6 +52,32 @@ import { summarize } from "../portfolio";
   console.log("portfolio check: ok");
 }
 
+import { resultsSince, sameMoneyIn, xirr } from "../portfolio";
+{
+  const r = xirr([{ date: "2025-01-01", amount: -1000 }, { date: "2026-01-01", amount: 1100 }])!;
+  assert.ok(Math.abs(r - 0.1) < 1e-4, "10% over exactly a year");
+  const r2 = xirr([{ date: "2024-01-01", amount: -1000 }, { date: "2025-01-01", amount: -1000 }, { date: "2026-01-01", amount: 2000 }])!;
+  assert.ok(Math.abs(r2) < 1e-6, "no gain is 0%");
+  assert.equal(xirr([{ date: "2025-01-01", amount: -1000 }]), null, "needs money back too");
+  const idx = [{ date: "2025-01-01", close: 100 }, { date: "2025-06-02", close: 120 }, { date: "2026-01-01", close: 150 }];
+  const same = sameMoneyIn([{ boughtOn: "2025-01-01", invested: 1000, now: 900 }, { boughtOn: "2025-06-05", invested: 1200, now: 1300 }, { boughtOn: null, invested: 5, now: 5 }, { boughtOn: "2020-01-01", invested: 5, now: 5 }], idx)!;
+  assert.equal(same.invested, 2200);
+  assert.equal(Math.round(same.value), 3000, "a weekend date uses the last close before it");
+  assert.equal(same.mine, 2200, "your own value of the same purchases");
+  assert.equal(same.skipped, 2, "no date, or before the index history");
+  const qs = [
+    { period_end: "2025-09-30", filed_on: "2025-10-20", revenue: 100, net_income: 10 },
+    { period_end: "2026-06-30", filed_on: "2026-07-20", revenue: 105, net_income: 9 },
+    { period_end: "2026-09-30", filed_on: "2026-10-21", revenue: 110, net_income: 12 },
+  ];
+  const since = resultsSince(qs, "2026-07-01")!;
+  assert.equal(since.count, 2);
+  assert.equal(since.period_end, "2026-09-30");
+  assert.ok(Math.abs(since.sales! - 0.1) < 1e-9 && Math.abs(since.profit! - 0.2) < 1e-9, "against the same quarter a year before");
+  assert.equal(resultsSince(qs, "2026-11-01"), null, "nothing reported since");
+  console.log("portfolio returns: ok");
+}
+
 // Glance cards state rank, not verdicts
 import { businessVerdict, rankOf, standing, stockGlance } from "../glance";
 {

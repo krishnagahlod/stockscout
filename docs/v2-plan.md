@@ -43,6 +43,15 @@ Phase 3, started 25 Nov 2026 (sources and how data is shown):
 - [x] Operating margin from the filings (profit before one-offs and tax, interest added back except for lenders, other income taken out), profit and operating margins on sales net of excise duty (ITC 17.9% → 24.4%), dividend yield = dividends paid in the past year ÷ price. Checked: Infosys 21%, TCS 24.6%, Reliance 11.2% operating margin. All results filings re-read 25 Nov 2026 (500 companies), 0 errors. One known oddity: MMTC has almost no sales, so its margins read as thousands of percent.
 - [x] Installable on phones: web app manifest and icons, opens full-screen from the home screen (Android: "Install app"; iPhone: Share, "Add to Home Screen"). No offline mode, since every page needs fresh data.
 
+Usable and premium pass (9 Dec 2026):
+
+- [x] Watchlist: "Watch" on every company and ETF page; Home lists them with the last day's move and the change since you started watching (table `watchlist`, migration 20261209100000, applied).
+- [x] Home: a market strip (Nifty 50, Midcap 150, Smallcap 250 with a 3-month line), then "For you" (portfolio, watchlist, saved ideas) above the three doors once there's something to show. ETF holdings now count in Home's portfolio value (they were left out).
+- [x] Portfolio, "How it's going": a yearly return (XIRR, shown only after a year), the same money in the Nifty 50 on the same days, and the worst case from the past year. "Since you bought": the latest results each company filed after your purchase, against the same quarter a year before.
+- [x] Sales are now shown after excise duty on stock pages and in check-ins. ITC's excise tripled in 2026, so its sales read +44% when the real change was +4%.
+- [x] Every page shows a loading skeleton at once, a friendly error with "Try again", and a "couldn't find that" page for unknown companies.
+- [x] Look: crisper card edges, one page width for dashboards, icons instead of emoji on ready-made ideas, richer empty states, the phone Portfolio summary in two columns, and a landing section showing the six other tools.
+
 ### Waiting on you (25 Nov 2026)
 
 1. ~~Supabase: move StockScout into its own organization~~ Done 25 Nov 2026; database and site checked afterwards.

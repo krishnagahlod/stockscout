@@ -1,9 +1,9 @@
 import type { IdeaRules } from "./rules";
 
 /** Ready-made ideas that work without the AI, written for first-time investors. */
-export const STARTER_IDEAS: (IdeaRules & { slug: string; emoji: string; tagline: string })[] = [
+export const STARTER_IDEAS: (IdeaRules & { slug: string; tagline: string })[] = [
   {
-    version: 2, slug: "steady-giants", emoji: "🏛️",
+    version: 2, slug: "steady-giants",
     name: "Steady big companies",
     tagline: "Large, profitable companies that don't swing wildly",
     summary: "Big, well-known companies that make solid profits, don't borrow too much, and whose prices move calmly.",
@@ -20,7 +20,7 @@ export const STARTER_IDEAS: (IdeaRules & { slug: string; emoji: string; tagline:
     risks: ["Big companies can still fall 20–30% in a bad year.", "Calm prices also mean slower growth than smaller companies in good years."],
   },
   {
-    version: 2, slug: "pays-you-back", emoji: "💸",
+    version: 2, slug: "pays-you-back",
     name: "Companies that pay you",
     tagline: "Regular dividends from established businesses",
     summary: "Companies that share a good part of their profits as cash (dividends) and are big enough to keep doing it.",
@@ -38,7 +38,7 @@ export const STARTER_IDEAS: (IdeaRules & { slug: string; emoji: string; tagline:
     risks: ["Dividends can be cut when profits fall.", "A very high dividend yield sometimes means the price has crashed."],
   },
   {
-    version: 2, slug: "quality-fair-price", emoji: "⚖️",
+    version: 2, slug: "quality-fair-price",
     name: "Good business, fair price",
     tagline: "Strong profits without paying too much",
     summary: "Companies that earn well on their owners' money, carry little debt, and aren't priced at extreme levels compared with their profits.",
@@ -56,7 +56,7 @@ export const STARTER_IDEAS: (IdeaRules & { slug: string; emoji: string; tagline:
     risks: ["A cheap-looking price can stay cheap for years.", "Past profits don't guarantee future ones."],
   },
   {
-    version: 2, slug: "low-drama", emoji: "🧘",
+    version: 2, slug: "low-drama",
     name: "Low debt, low drama",
     tagline: "Hardly any borrowing and calm prices",
     summary: "Companies with very little debt and smaller price swings, for people who'd rather sleep well than chase big gains.",
@@ -73,7 +73,7 @@ export const STARTER_IDEAS: (IdeaRules & { slug: string; emoji: string; tagline:
     risks: ["Calm stocks can still drop with the whole market.", "Low-debt companies sometimes grow slowly."],
   },
   {
-    version: 2, slug: "riding-the-trend", emoji: "🚀",
+    version: 2, slug: "riding-the-trend",
     name: "Riding the trend",
     tagline: "Stocks that have been rising strongly (higher risk)",
     summary: "Companies whose share price has risen the most over the past year, with a basic profit check. Exciting, but the riskiest idea here.",

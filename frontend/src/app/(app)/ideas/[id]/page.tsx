@@ -8,6 +8,8 @@ import { METRICS, formatMetric, yearChange } from "@/lib/metrics";
 import { STARTER_IDEAS } from "@/lib/starter-ideas";
 import { niceDate, rupees, shortTicker } from "@/lib/format";
 import { Change, Empty, Notice, Panel } from "@/components/kit";
+import { Suspense } from "react";
+import { IdeaHistory } from "./idea-history";
 import { BoughtButton, BudgetForm, DeleteIdeaButton, PracticeButton, SaveStarterButton } from "./idea-controls";
 
 export default async function IdeaPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ budget?: string; only?: string }> }) {
@@ -131,6 +133,17 @@ export default async function IdeaPage({ params, searchParams }: { params: Promi
           <h2 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2"><ShieldAlert className="h-5 w-5 text-amber-500" />What could go wrong</h2>
           <ul className="mt-3 space-y-2 text-sm text-slate-700">{rules.risks.map((r) => <li key={r}>• {r}</li>)}</ul>
         </Panel>
+      )}
+
+      {picks.length > 1 && (
+        <details className="glass-card rounded-3xl p-5 md:p-6 group">
+          <summary className="cursor-pointer font-display font-bold text-slate-900 list-none">Go deeper: how bumpy has this group been? <span className="text-sm font-normal text-slate-500 group-open:hidden">(a look back, tap to see)</span></summary>
+          <div className="mt-4">
+            <Suspense fallback={<p className="text-sm text-slate-500">Looking back over five years of prices…</p>}>
+              <IdeaHistory stocks={chosen.map((p) => ({ id: p.stock.stock_id, name: p.stock.name }))} />
+            </Suspense>
+          </div>
+        </details>
       )}
 
       <details className="glass-card rounded-3xl p-5 md:p-6 group">

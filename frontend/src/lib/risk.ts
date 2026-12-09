@@ -65,3 +65,26 @@ export function monthsBetween(a: string, b: string): number {
   const [yb, mb] = b.split("-").map(Number);
   return (yb - ya) * 12 + (mb - ma);
 }
+
+/**
+ * Equal amounts put into each series on the first day they all have a price, then held: the basket's value each day
+ * (starting at 1). Days a share didn't trade carry its last close forward. Null if they never overlap.
+ */
+export function basket(series: Point[][]): Point[] | null {
+  if (!series.length || series.some((s) => !s.length)) return null;
+  const start = series.map((s) => s[0].date).sort().pop()!;
+  const dates = Array.from(new Set(series.flatMap((s) => s.filter((p) => p.date >= start).map((p) => p.date)))).sort();
+  const idx = series.map(() => 0);
+  const last: number[] = [];
+  const base: number[] = [];
+  const out: Point[] = [];
+  for (const d of dates) {
+    series.forEach((s, k) => {
+      while (idx[k] < s.length && s[idx[k]].date <= d) last[k] = s[idx[k]++].close;
+      if (base[k] == null && last[k] > 0) base[k] = last[k];
+    });
+    if (base.filter((b) => b != null).length < series.length) continue;
+    out.push({ date: d, close: series.reduce((a, _, k) => a + last[k] / base[k], 0) / series.length });
+  }
+  return out.length > 1 ? out : null;
+}

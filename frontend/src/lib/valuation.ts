@@ -25,11 +25,23 @@ export function peBand(prices: Point[], annual: AnnualEps[]) {
   const eps = annual.filter((a) => a.eps != null && a.eps > 0).map((a) => ({ known: addDays(a.period_end, 60), eps: a.eps as number })).sort((a, b) => a.known.localeCompare(b.known));
   if (!eps.length) return null;
   const monthEnds = prices.filter((p, i) => i === prices.length - 1 || prices[i + 1].date.slice(0, 7) !== p.date.slice(0, 7));
-  const pes: number[] = [];
+  const series: { date: string; pe: number }[] = [];
   for (const p of monthEnds) {
     const e = eps.filter((x) => x.known <= p.date).pop();
-    if (e) pes.push(p.close / e.eps);
+    if (e) series.push({ date: p.date, pe: p.close / e.eps });
   }
-  if (pes.length < 12) return null; // under a year of comparable months is too little to call a range
-  return { low: Math.min(...pes), mid: median(pes), high: Math.max(...pes), months: pes.length };
+  if (series.length < 12) return null; // under a year of comparable months is too little to call a range
+  const pes = series.map((x) => x.pe);
+  return { low: Math.min(...pes), mid: median(pes), high: Math.max(...pes), months: pes.length, series };
+}
+
+/**
+ * EPS with one-off items taken out, the way stock_snapshot does for P/E (after tax: one-off × profit ÷ profit before
+ * tax). ITC's FY25 EPS of ₹27.79 included the ITC Hotels demerger gain; without it about ₹15.8.
+ */
+export function epsBeforeOneOffs(f: { eps: number | null; net_income: number | null; exceptional: number | null; pbt: number | null }): number | null {
+  if (f.eps == null || f.net_income == null || !f.exceptional || Number(f.net_income) <= 0) return f.eps == null ? null : Number(f.eps);
+  const ni = Number(f.net_income);
+  const taxShare = f.pbt && Number(f.pbt) !== 0 ? Math.min(Math.max(ni / Number(f.pbt), 0), 1) : 1;
+  return (Number(f.eps) * (ni - Number(f.exceptional) * taxShare)) / ni;
 }

@@ -7,7 +7,7 @@ import { dayChange, yearChange, type MetricKey } from "@/lib/metrics";
 import { businessVerdict, priceVerdict, stockGlance, trendVerdict, type Verdict } from "@/lib/glance";
 import { monthsBetween, rolling, trendSince, worstFall } from "@/lib/risk";
 import { eventSummary, type StockEvent } from "@/lib/events";
-import { adjustForSplits, peBand } from "@/lib/valuation";
+import { adjustForSplits, epsBeforeOneOffs, peBand } from "@/lib/valuation";
 import { netSales } from "@/lib/portfolio";
 import { crores, niceDate, pct, rupees, shortTicker } from "@/lib/format";
 import { Change, MetricRow, Panel, Sources } from "@/components/kit";
@@ -17,6 +17,7 @@ import { NewsPanel } from "./news-panel";
 import { StockTabs } from "./stock-tabs";
 import { AiExplainer } from "./ai-explainer";
 import { WatchButton } from "./watch-button";
+import { PeChart } from "./pe-chart";
 import { Suspense } from "react";
 
 export async function generateMetadata({ params }: { params: Promise<{ ticker: string }> }) {
@@ -39,6 +40,28 @@ const DETAIL_GROUPS: { title: string; metrics: MetricKey[]; funds?: boolean }[] 
 
 const OWNER_ROWS = [["Promoter group", "promoter"], ["Foreign institutions", "fii"], ["Indian institutions", "dii"], ["of which mutual funds", "mutual_funds"], ["Individuals", "retail"], ["Promoter shares pledged", "pledged"]] as const;
 
+type Line = { label: string; kind: "cr" | "pct" | "x" | "rs"; strong?: boolean; sub?: boolean; value: (f: Row) => number | null };
+type Row = { revenue: number | null; net_income: number | null; eps: number | null; operating_cash_flow: number | null; total_debt: number | null; exceptional: number | null; op_profit: number | null; finance_costs: number | null; pbt: number | null; equity: number | null };
+const n = (v: number | null) => (v == null ? null : Number(v));
+const ratio = (a: number | null, b: number | null) => (a == null || b == null || Number(b) <= 0 ? null : Number(a) / Number(b));
+/** One yearly statement in plain words; a line empty for every year (banks have no operating profit) is hidden. */
+const STATEMENT: Line[] = [
+  { label: "Sales", kind: "cr", strong: true, value: (f) => n(f.revenue) },
+  { label: "Operating profit", kind: "cr", value: (f) => n(f.op_profit) },
+  { label: "Operating margin", kind: "pct", sub: true, value: (f) => ratio(f.op_profit, f.revenue) },
+  { label: "Interest paid", kind: "cr", value: (f) => n(f.finance_costs) },
+  { label: "Profit before tax", kind: "cr", value: (f) => n(f.pbt) },
+  { label: "One-off items", kind: "cr", sub: true, value: (f) => (f.exceptional == null || Number(f.exceptional) === 0 ? null : Number(f.exceptional)) },
+  { label: "Profit", kind: "cr", strong: true, value: (f) => n(f.net_income) },
+  { label: "Profit margin", kind: "pct", sub: true, value: (f) => ratio(f.net_income, f.revenue) },
+  { label: "EPS (profit per share)", kind: "rs", value: (f) => n(f.eps) },
+  { label: "Cash from the business", kind: "cr", value: (f) => n(f.operating_cash_flow) },
+  { label: "Owners' money (equity)", kind: "cr", value: (f) => n(f.equity) },
+  { label: "Profit on owners' money", kind: "pct", sub: true, value: (f) => ratio(f.net_income, f.equity) },
+  { label: "Debt", kind: "cr", value: (f) => n(f.total_debt) },
+  { label: "Debt to owners' money", kind: "x", sub: true, value: (f) => ratio(f.total_debt, f.equity) },
+];
+
 const FUND_TEXT: Record<string, string> = {
   Index: "An index is a list that tracks a group of companies. You can't buy it directly; index funds and ETFs follow it for you.",
   ETF: "An ETF (exchange-traded fund) holds a basket of investments and trades like a share in your broker app. Before buying, check its yearly fee (expense ratio) on the fund's factsheet.",
@@ -59,7 +82,7 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
     nifty ? getPriceHistory(nifty.stock_id, 12) : Promise.resolve([]),
     supabase.from("news_items").select("id, title, summary, source, url, sentiment_score, published_at").eq("stock_id", stock.stock_id).order("published_at", { ascending: false }).limit(6),
     supabase.from("stock_events").select("stock_id, kind, event_date, amount, source").eq("stock_id", stock.stock_id),
-    supabase.from("stock_financials").select("freq, period_end, revenue, net_income, eps, operating_cash_flow, total_debt, exceptional, source, filed_on, excise").eq("stock_id", stock.stock_id).order("period_end", { ascending: false }),
+    supabase.from("stock_financials").select("freq, period_end, revenue, net_income, eps, operating_cash_flow, total_debt, exceptional, source, filed_on, excise, op_profit, finance_costs, pbt, equity").eq("stock_id", stock.stock_id).order("period_end", { ascending: false }),
     supabase.from("stock_ownership").select("as_of, insiders, institutions, source, promoter, fii, dii, mutual_funds, retail, pledged").eq("stock_id", stock.stock_id).order("as_of", { ascending: true }),
     supabase.from("watchlist").select("stock_id").eq("stock_id", stock.stock_id).maybeSingle(),
   ]);
@@ -73,7 +96,7 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
   const oneYearWindows = rolling(history, 1);
   const trend = trendSince(history, 50);
 
-  type Fin = { freq: string; period_end: string; revenue: number | null; net_income: number | null; eps: number | null; operating_cash_flow: number | null; total_debt: number | null; exceptional: number | null; source: string; filed_on: string | null; excise: number | null };
+  type Fin = { freq: string; period_end: string; revenue: number | null; net_income: number | null; eps: number | null; operating_cash_flow: number | null; total_debt: number | null; exceptional: number | null; source: string; filed_on: string | null; excise: number | null; op_profit: number | null; finance_costs: number | null; pbt: number | null; equity: number | null };
   // EPS in filings is as reported then; divide by later splits and bonus issues so years (and the P/E band) compare with today's prices
   const splits = ((eventRows ?? []) as StockEvent[]).filter((e) => e.kind === "split");
   // sales net of excise duty: it is a tax collected for the government, and ITC's jumped in 2026 (sales would read +44%)
@@ -81,10 +104,11 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
   // once a company has filings, show only those: Yahoo defines some lines differently (banks' sales), so mixing misleads
   const fromFilings = allFins.some((f) => f.source === "nse");
   const fins = fromFilings ? allFins.filter((f) => f.source === "nse") : allFins;
-  const annual = fins.filter((f) => f.freq === "annual").slice(0, 5);
+  const annual = fins.filter((f) => f.freq === "annual").slice(0, 6);
+  const years = [...annual].reverse();
   const quarters = fins.filter((f) => f.freq === "quarterly").slice(0, 6);
   const oneOff = (f: Fin) => f.exceptional != null && f.net_income != null && Math.abs(Number(f.exceptional)) >= 0.1 * Math.abs(Number(f.net_income)) && Math.abs(Number(f.exceptional)) >= 1e8;
-  const band = isFund ? null : peBand(history, annual.map((a) => ({ period_end: a.period_end, eps: a.eps == null ? null : Number(a.eps) })));
+  const band = isFund ? null : peBand(history, annual.map((a) => ({ period_end: a.period_end, eps: epsBeforeOneOffs(a) })));
   const priceCard = priceVerdict(stock, universe);
   const bandPos = band && stock.pe && stock.pe > 0
     ? { pos: (stock.pe < band.mid * 0.9 ? "below" : stock.pe > band.mid * 1.1 ? "above" : "close to") as "below" | "above" | "close to", years: Math.round(band.months / 12) }
@@ -202,23 +226,22 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
   );
 
   const results = !isFund && annual.length + quarters.length > 0 && (
+    <>
     <Panel>
       <h2 className="font-display text-lg font-bold text-slate-900">Results</h2>
       {annual.length > 0 && (
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-sm">
-            <caption className="text-left text-sm font-semibold text-slate-500 pb-2">Each year (to 31 March unless stated)</caption>
-            <thead><tr className="border-b border-slate-100 text-left text-slate-500"><th className="py-2 font-medium">Year ending</th><th className="py-2 text-right font-medium">Sales</th><th className="py-2 text-right font-medium">Profit</th><th className="py-2 text-right font-medium">Profit margin</th><th className="py-2 text-right font-medium">EPS</th><th className="py-2 text-right font-medium">Cash from business</th><th className="py-2 text-right font-medium">Debt</th></tr></thead>
+            <caption className="text-left text-sm font-semibold text-slate-500 pb-2">Each year (to 31 March unless stated), oldest first</caption>
+            <thead><tr className="border-b border-slate-100 text-slate-500"><th scope="col" className="sticky left-0 z-10 bg-white py-2 pr-3 text-left font-medium">₹ Cr</th>{years.map((a) => <th key={a.period_end} scope="col" className="whitespace-nowrap py-2 pl-3 text-right font-medium">{new Date(a.period_end).toLocaleDateString("en-IN", { month: "short", year: "numeric" })}</th>)}</tr></thead>
             <tbody>
-              {annual.map((a) => (
-                <tr key={a.period_end} className="border-b border-slate-50">
-                  <td className="py-2">{niceDate(a.period_end)}</td>
-                  <td className="py-2 text-right tabular-nums">{cr(a.revenue)}</td>
-                  <td className="py-2 text-right tabular-nums">{cr(a.net_income)}{oneOff(a) && <sup className="ml-0.5 text-amber-600">*</sup>}</td>
-                  <td className="py-2 text-right tabular-nums">{a.revenue && a.net_income != null ? pct(Number(a.net_income) / Number(a.revenue), 0) : "—"}</td>
-                  <td className="py-2 text-right tabular-nums">{a.eps == null ? "—" : `₹${Number(a.eps).toFixed(2)}`}</td>
-                  <td className="py-2 text-right tabular-nums">{cr(a.operating_cash_flow)}</td>
-                  <td className="py-2 text-right tabular-nums">{cr(a.total_debt)}</td>
+              {STATEMENT.filter((line) => years.some((a) => line.value(a) != null)).map((line) => (
+                <tr key={line.label} className={`border-b border-slate-50 ${line.strong ? "font-semibold text-slate-900" : ""}`}>
+                  <th scope="row" className={`sticky left-0 z-10 whitespace-nowrap bg-white py-2 pr-3 text-left font-normal ${line.sub ? "pl-3 text-slate-500" : ""} ${line.strong ? "font-semibold" : ""}`}>{line.label}</th>
+                  {years.map((a) => {
+                    const v = line.value(a);
+                    return <td key={a.period_end} className={`whitespace-nowrap py-2 pl-3 text-right tabular-nums ${line.sub ? "text-slate-500" : ""}`}>{v == null ? "—" : line.kind === "cr" ? (v / 1e7).toLocaleString("en-IN", { maximumFractionDigits: 0 }).replace("-", "−") : line.kind === "pct" ? pct(v, 0) : line.kind === "x" ? v.toFixed(2) : `₹${v.toFixed(2)}`}{line.label === "Profit" && oneOff(a) && <sup className="ml-0.5 text-amber-600">*</sup>}</td>;
+                  })}
                 </tr>
               ))}
             </tbody>
@@ -253,6 +276,18 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
         {fins.some((f) => Number(f.excise ?? 0) > 0) && <> Sales are after excise duty, a tax the company collects for the government.</>} ₹ Cr is crores (1 Cr = ₹1,00,00,000).
       </p>
     </Panel>
+    {band && (
+      <Panel>
+        <h2 className="font-display text-lg font-bold text-slate-900">Price against profit, over the years</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          P/E (price ÷ yearly profit per share) at each month end, from the latest yearly results known then. Over {Math.round(band.months / 12)} years it ranged {band.low.toFixed(0)} to {band.high.toFixed(0)}, with a middle of {band.mid.toFixed(0)}; today it&apos;s {band.series[band.series.length - 1].pe.toFixed(0)}.
+        </p>
+        <div className="mt-4 sm:hidden"><PeChart width={340} series={band.series} low={band.low} mid={band.mid} high={band.high} /></div>
+        <div className="mt-4 hidden sm:block"><PeChart width={700} series={band.series} low={band.low} mid={band.mid} high={band.high} /></div>
+        <p className="mt-2 text-xs text-slate-500">A P/E below its own middle can mean the price is low against profit, or that investors expect profit to fall. It says nothing on its own about what happens next. <Link href="/learn/pe" className="underline">2-minute lesson on P/E</Link></p>
+      </Panel>
+    )}
+    </>
   );
 
   const ownersTab = !isFund && (holder || own) && (

@@ -292,3 +292,25 @@ assert.equal(factsOnly("text", 3), null);
 assert.deepEqual(factsOnly(['It promises a "target ₹100 by Friday".'], 2), ['It promises a "target ₹100 by Friday".'], "quoted tip words are allowed");
 assert.equal(factsOnly(["The company's numbers say buy, it's cheap."], 2), null, "apostrophes aren't quotes");
 console.log("ai guard: ok");
+
+import { basket } from "../risk";
+{
+  const a = [{ date: "2024-01-01", close: 10 }, { date: "2024-01-02", close: 20 }, { date: "2024-01-03", close: 20 }];
+  const b = [{ date: "2024-01-02", close: 100 }, { date: "2024-01-03", close: 50 }];
+  const v = basket([a, b])!;
+  assert.equal(v[0].date, "2024-01-02", "starts when every share has a price");
+  assert.deepEqual(v.map((p) => p.close), [1, 0.75], "equal amounts: (1 + 0.5) / 2");
+  const gap = basket([a, [{ date: "2024-01-01", close: 5 }, { date: "2024-01-03", close: 10 }]])!;
+  assert.deepEqual(gap.map((p) => p.close), [1, 1.5, 2], "a missing day carries the last close");
+  assert.equal(basket([a, []]), null);
+  console.log("basket: ok");
+}
+
+import { epsBeforeOneOffs } from "../valuation";
+{
+  const itc = epsBeforeOneOffs({ eps: 27.79, net_income: 34747, exceptional: 15016, pbt: 34747 })!;
+  assert.ok(Math.abs(itc - 15.78) < 0.01, "a one-off gain is taken out");
+  assert.equal(epsBeforeOneOffs({ eps: 10, net_income: 100, exceptional: 0, pbt: 130 }), 10, "nothing to take out");
+  assert.equal(epsBeforeOneOffs({ eps: -5, net_income: -50, exceptional: -20, pbt: -60 }), -5, "losses are left as filed");
+  console.log("one-offs: ok");
+}

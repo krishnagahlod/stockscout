@@ -46,6 +46,8 @@ export type MetricInfo = {
   unit: "pct" | "ratio" | "crore" | "number";
   /** which direction a cautious beginner would usually prefer */
   better: "high" | "low" | "neither";
+  /** the good end in a rank line where "higher" would mislead: a fall of −12% is a smaller fall */
+  rankWord?: string;
 };
 
 export const METRICS: Record<MetricKey, MetricInfo> = {
@@ -67,7 +69,7 @@ export const METRICS: Record<MetricKey, MetricInfo> = {
     explain: "How much the share price moved over the last year. Past moves don't promise future ones." },
   volatility_30d: { label: "Price swings", short: "Volatility", unit: "pct", better: "low",
     explain: "How bumpy the price has been recently, scaled to a year. Under 25% is calm; over 40% is a rough ride." },
-  max_drawdown_1y: { label: "Worst fall in a year", short: "Max drawdown", unit: "pct", better: "high",
+  max_drawdown_1y: { label: "Worst fall in a year", short: "Max drawdown", unit: "pct", better: "high", rankWord: "a smaller fall",
     explain: "The biggest drop from a high point during the last year. −20% means it fell a fifth before recovering (or not)." },
   rsi_14: { label: "Recent buying pressure", short: "RSI", unit: "number", better: "neither",
     explain: "A 0–100 gauge of the last two weeks. Above 70: it rose fast recently. Below 30: it fell fast." },

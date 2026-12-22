@@ -314,3 +314,13 @@ import { epsBeforeOneOffs } from "../valuation";
   assert.equal(epsBeforeOneOffs({ eps: -5, net_income: -50, exceptional: -20, pbt: -60 }), -5, "losses are left as filed");
   console.log("one-offs: ok");
 }
+
+import { amountIn } from "../rules";
+{
+  assert.equal(amountIn("I have ₹5,000. I'd like steady companies"), 5000);
+  assert.equal(amountIn("I'm a student with 2000 rupees a month"), 2000);
+  assert.equal(amountIn("Rs. 10k to put in IT companies"), 10000);
+  assert.equal(amountIn("about 1.5 lakh rupees"), 150000);
+  assert.equal(amountIn("companies with P/E under 20 and 5 years of profit"), 0, "numbers that aren't money");
+  console.log("amount in a sentence: ok");
+}

@@ -10,6 +10,7 @@ export async function searchStocks(query: string, limit = 6): Promise<StockHit[]
     .from("stock_snapshot")
     .select("stock_id, ticker, name, sector")
     .or(`ticker.ilike.%${term}%,name.ilike.%${term}%`)
+    .or("is_index_member.eq.true,sector.eq.ETF") // not the index row, nor companies added by one person's holdings import
     .order("market_cap_cr", { ascending: false, nullsFirst: false })
     .limit(limit);
   if (error) throw error;

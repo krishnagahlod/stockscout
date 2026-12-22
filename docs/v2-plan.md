@@ -54,12 +54,44 @@ Usable and premium pass (9 Dec 2026):
 - [x] Ideas, "Go deeper: how bumpy has this group been?": equal amounts in today's matches, held, against the Nifty 50: worst fall, worst 12 months, and how often a 12-month hold lost money. Deliberately no gains figure (no return claims about our lists), with a plain warning that today's list looked backwards flatters the idea. Companies with under three years of prices with us are left out and named.
 - [x] Look: crisper card edges, one page width for dashboards, icons instead of emoji on ready-made ideas, richer empty states, the phone Portfolio summary in two columns, and a landing section showing the six other tools.
 
+New-visitor check (22 Dec 2026). I signed up on the live site as a stranger would, on a phone-sized screen, with a throwaway inbox, and used every screen with that empty account.
+
+What works: landing, create account, the confirmation email (arrived in seconds), first-run setup, Home, Start here, an idea in your own words (under 4 seconds, AI included), ready-made ideas, the split calculator, search, stock pages with "In 3 lines", Watch, the tip checker, add a holding, practice trades, Market, Funds, Compare, Learn, Sources, sign out and log in. No page overflowed sideways and none threw an error.
+
+What was broken, and is fixed in code (on v1, not live until it is merged to main):
+
+- [x] Opening the confirmation link in a different browser from the one you signed up in said "That link has expired". The email had in fact been confirmed. It now says "Your email is confirmed. Log in to get started." This is the usual path for someone who signs up inside WhatsApp's or Instagram's browser and opens the email in Gmail.
+- [x] In Practice and Add Holding, the list of suggestions reopened a moment after you picked a company and covered the Shares field and the Buy button. It now stays closed, and typing a name we don't cover says so instead of showing nothing.
+- [x] Search showed 37 rows with names like `C_GROWW_E4B8D0`: companies outside the Nifty 500 created by one person's holdings import, with prices stuck in July. Search now lists only Nifty 500 companies and ETFs.
+- [x] An amount written in the idea sentence ("I have ₹5,000…", the landing page's own example) was ignored unless you also typed it in the amount box. It is now read from the sentence.
+- [x] "Worst fall in a year: −11.7% (higher than 97% of the Nifty 500)" read as a bigger fall. It now says "a smaller fall than 97%".
+- [x] The first-run screen asked for "Risk Appetite: Conservative (focus on capital preservation)". It now asks "When prices fall, which sounds like you?" with three plain answers, in the same look as the sign-up page.
+- [x] The "too many emails" message said to wait a minute; the real limit is hourly, and it now says so.
+
+Data, fixed in the live database:
+
+- [x] 180 of the 500 companies had prices only from 21 Jul 2026 (an early history load had stopped part-way, mostly at names from K to Z). Their "worst fall in a year" was measured on five months and ranked against companies with a full year, which put them at the top of every "steady" list (LIC and Marico led "Steady big companies"). 178 now have history from Jan 2021, from Yahoo, added only before each company's first stored day and only where Yahoo's prices matched ours on the days both had (all 178 matched). Yahoo has nothing for Maharashtra Scooters or the old Tata Motors symbol. `backend/scripts/backfill_short_history.py`.
+- [x] "Worst fall in a year" now needs about ten months of prices (it was computed from as little as two days), so a newly listed company is left out of that ranking instead of winning it.
+
+Still open after this check:
+
+- The confirmation email is Supabase's stock one: it comes from noreply@mail.app.supabase.io, says "an application powered by Supabase" and never names StockScout. Supabase's built-in sender is also limited to 2 emails an hour for the whole project, so the third friend to sign up in the same hour gets an error. Both go away with the Resend sender (see "Waiting on you").
+- The disclaimer page still describes an older product ("StockScout AI", "AI-generated insights, scores, and strategies"). It should be rewritten with the lawyer's opinion.
+- Nothing can be seen without an account: a shared link to a company page or the tip checker lands on the log-in page.
+- There is no settings screen: a person can't change their name, their answer from first-run, or delete their account.
+- Only two accounts have ever existed (yours and the QA one), so no outsider has used the app yet.
+
 ### Waiting on you (25 Nov 2026)
 
 1. ~~Supabase: move StockScout into its own organization~~ Done 25 Nov 2026; database and site checked afterwards.
 2. **Groq key in Vercel:** add `GROQ_API_KEY` (Settings, Environment Variables, Production), then redeploy. It's the only AI variable; the model defaults to openai/gpt-oss-120b (`LLM_MODEL` overrides it).
 3. **Phone app:** menu, "Install the app" (opens the install prompt, or shows the steps on iPhone).
-4. **Before going public:** a securities lawyer's opinion on the wording and features, a written request to NSE about showing its data, and a decision on research analyst registration.
+4. **Sign-up emails through Resend (blocks inviting more than two people an hour).** In Supabase: Authentication, Emails, SMTP Settings, switch on "Enable custom SMTP". Host `smtp.resend.com`, port `465`, username `resend`, password = your Resend API key, sender name `StockScout`, sender email an address at golash.in (for example `hello@golash.in`). Then Authentication, Rate Limits: set emails per hour to 100. Then Authentication, Emails, Templates:
+   - "Confirm signup": subject `Confirm your StockScout account`, and make the link `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`
+   - "Reset password": subject `Reset your StockScout password`, link `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/auth/reset`
+   - Authentication, URL Configuration: Site URL must be `https://stockscout-five.vercel.app`.
+   These links work in any browser, not only the one used to sign up. Tell me when it's done and I'll run the sign-up test again.
+5. **Before going public:** a securities lawyer's opinion on the wording and features, a written request to NSE about showing its data, and a decision on research analyst registration.
 
 ### Filings: how they're read (backend/app/services/filings_service.py, Saturday Step 2d)
 

@@ -10,7 +10,8 @@ function friendly(message: string): string {
   const m = message.toLowerCase()
   if (m.includes('invalid login credentials')) return "That email and password don't match. Check for typos, or reset your password below."
   if (m.includes('email not confirmed')) return 'Confirm your email first: open the link we sent you (check spam too), then log in.'
-  if (m.includes('rate limit') || m.includes('security purposes')) return 'Too many emails were sent just now. Wait a minute, then try again.'
+  if (m.includes('security purposes')) return 'We just sent you an email. Wait a minute before asking for another.'
+  if (m.includes('rate limit')) return "We've sent as many emails as we can this hour. Try again in an hour; if you already confirmed your email, just log in."
   if (m.includes('password should be') || m.includes('weak')) return 'Use a password with at least 8 characters.'
   if (m.includes('same as the old') || m.includes('different from the old')) return 'Choose a password different from your old one.'
   return message

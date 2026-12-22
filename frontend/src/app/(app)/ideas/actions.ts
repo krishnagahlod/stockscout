@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/utils/supabase/server";
 import { askJson, AiUnavailableError, softenAdvice } from "@/lib/llm";
 import { METRICS, METRIC_KEYS } from "@/lib/metrics";
-import { sanitizeRules, type IdeaRules, type PlanLine } from "@/lib/rules";
+import { amountIn, sanitizeRules, type IdeaRules, type PlanLine } from "@/lib/rules";
 
 async function requireUser() {
   const supabase = await createClient();
@@ -52,7 +52,7 @@ export type IdeaFormState = { error?: string };
 
 export async function createIdea(_prev: IdeaFormState, formData: FormData): Promise<IdeaFormState> {
   const prompt = String(formData.get("prompt") ?? "").trim().slice(0, 1000);
-  const budget = Math.max(0, Math.round(Number(formData.get("budget")) || 0));
+  const budget = Math.max(0, Math.round(Number(formData.get("budget")) || 0)) || amountIn(prompt); // the box, else an amount said in the sentence
   if (prompt.length < 8) return { error: "Tell us a little more about what you want (a sentence is enough)." };
 
   const { supabase, user } = await requireUser();

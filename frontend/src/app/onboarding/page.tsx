@@ -1,67 +1,36 @@
 import { completeOnboarding } from './actions'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { AuthShell, Field, Submit } from '../auth/auth-shell'
 
-export default async function OnboardingPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string }>
-}) {
-  const params = await searchParams
-  const error = params?.error
+export const metadata = { title: 'Welcome | StockScout' }
 
+// The stored values stay as they were: ideas written in your own words read them.
+const COMFORT = [
+  { value: 'conservative', label: "I'd rather keep it steady", hint: 'Smaller ups, smaller downs' },
+  { value: 'moderate', label: 'Some ups and downs are fine', hint: 'A mix of steady and growing companies' },
+  { value: 'aggressive', label: 'I can sit through big swings', hint: 'More growth, and deeper falls on the way' },
+]
+
+export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams
   return (
-    <div className="flex h-screen w-full items-center justify-center px-4 bg-muted/20">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-2xl">Welcome to StockScout</CardTitle>
-          <CardDescription>
-            Let's set up your investor profile before we begin.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form className="grid gap-6" action={completeOnboarding}>
-            <div className="grid gap-2">
-              <label htmlFor="display_name" className="text-sm font-medium leading-none">
-                Display Name
-              </label>
-              <Input
-                id="display_name"
-                name="display_name"
-                type="text"
-                placeholder="How should we call you?"
-                required
-              />
-            </div>
-            <div className="grid gap-2">
-              <label htmlFor="risk_appetite" className="text-sm font-medium leading-none">
-                Risk Appetite
-              </label>
-              <select 
-                id="risk_appetite" 
-                name="risk_appetite"
-                className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                required
-              >
-                <option value="conservative">Conservative (Focus on capital preservation & dividends)</option>
-                <option value="moderate">Moderate (Balance of growth and safety)</option>
-                <option value="aggressive">Aggressive (Focus on high growth, willing to take risks)</option>
-              </select>
-            </div>
-            
-            {error && (
-              <div className="text-sm text-destructive font-medium">
-                {error}
-              </div>
-            )}
-            
-            <Button type="submit" className="w-full">
-              Complete Setup
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+    <AuthShell title="Welcome to StockScout" intro="Two quick things and you're in." error={error}>
+      <form action={completeOnboarding} className="grid gap-5">
+        <Field id="display_name" name="display_name" type="text" label="What should we call you?" autoComplete="given-name" maxLength={40} required />
+        <fieldset className="grid gap-2">
+          <legend className="mb-1.5 text-sm font-medium text-slate-700">When prices fall, which sounds like you?</legend>
+          {COMFORT.map((c) => (
+            <label key={c.value} className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 px-3 py-2.5 has-[:checked]:border-indigo-400 has-[:checked]:bg-indigo-50/60">
+              <input type="radio" name="risk_appetite" value={c.value} defaultChecked={c.value === 'moderate'} required className="mt-1 accent-indigo-600" />
+              <span>
+                <span className="block text-sm font-medium text-slate-900">{c.label}</span>
+                <span className="block text-xs text-slate-500">{c.hint}</span>
+              </span>
+            </label>
+          ))}
+          <p className="text-xs text-slate-400">Used only to shape the ideas you describe in your own words.</p>
+        </fieldset>
+        <Submit>Take me in</Submit>
+      </form>
+    </AuthShell>
   )
 }

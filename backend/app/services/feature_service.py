@@ -129,7 +129,7 @@ def compute_technical_indicators(df: pd.DataFrame, benchmark_returns: Optional[p
         features["beta"] = np.nan
 
     # Max drawdown within the trailing 252 days only (peak and trough both inside the window)
-    features["max_drawdown_1y"] = close.rolling(252, min_periods=2).apply(
+    features["max_drawdown_1y"] = close.rolling(252, min_periods=200).apply(  # under ~10 months of prices: no "year" to speak of
         lambda w: (w / np.maximum.accumulate(w) - 1).min(), raw=True)
 
     # Trailing Sharpe ratio (252d, rf=6%)

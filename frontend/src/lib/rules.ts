@@ -120,7 +120,7 @@ export function reasonsFor(s: StockSnapshot, rules: IdeaRules, universe: StockSn
     const strength = info.better === "low" ? 1 - p : p;
     // a rank, not a judgement: "lower than 98% of the Nifty 500"
     const share = Math.min(99, Math.max(1, Math.round(strength * 100)));
-    return [{ strength, text: `${info.label}: ${formatMetric(key, v)} (${info.better === "low" ? "lower" : "higher"} than ${share}% of the Nifty 500)` }];
+    return [{ strength, text: `${info.label}: ${formatMetric(key, v)} (${info.rankWord ?? (info.better === "low" ? "lower" : "higher")} than ${share}% of the Nifty 500)` }];
   });
   return scored.sort((a, b) => b.strength - a.strength).slice(0, 3).map((x) => x.text);
 }
@@ -153,4 +153,13 @@ export function makePlan(picks: Pick[], budget: number): { lines: PlanLine[]; le
     leftover: Math.round(left * 100) / 100,
     tooExpensive: lines.filter((l) => l.shares === 0).map((l) => l.ticker),
   };
+}
+
+/** A rupee amount written in a sentence ("I have ₹5,000", "2000 rupees a month", "Rs 10k"); 0 when there is none. */
+export function amountIn(text: string): number {
+  const m = text.match(/(?:₹|\brs\.?|\binr)\s*([\d,]+(?:\.\d+)?)\s*(k|lakh|lac)?\b|([\d,]+(?:\.\d+)?)\s*(k|lakh|lac)?\s*(?:rupees|rs\b|₹)/i);
+  if (!m) return 0;
+  const unit: Record<string, number> = { k: 1_000, lakh: 100_000, lac: 100_000 };
+  const n = Number((m[1] ?? m[3]).replace(/,/g, "")) * (unit[(m[2] ?? m[4] ?? "").toLowerCase()] ?? 1);
+  return Number.isFinite(n) ? Math.round(n) : 0;
 }

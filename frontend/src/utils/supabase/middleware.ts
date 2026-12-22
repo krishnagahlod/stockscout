@@ -32,8 +32,15 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone()
     url.searchParams.delete('code')
     if (error) {
-      url.pathname = '/auth/login'
-      url.search = '?error=' + encodeURIComponent('That link has expired or was already used. Request a new one.')
+      // A code only arrives after Supabase accepted the email link. The exchange then fails when the link is
+      // opened in another browser than the one that asked for it (sign up in WhatsApp's browser, open in Gmail's).
+      const from = url.pathname
+      url.pathname = from.startsWith('/auth/reset') ? '/auth/forgot' : '/auth/login'
+      url.search = from.startsWith('/auth/confirm')
+        ? '?message=' + encodeURIComponent('Your email is confirmed. Log in to get started.')
+        : '?error=' + encodeURIComponent(from.startsWith('/auth/reset')
+          ? 'Open the reset link in the same browser you asked for it in. Or ask for a new link here and open it on this device.'
+          : 'That link has expired or was already used. Request a new one.')
     }
     const redirect = NextResponse.redirect(url)
     // carry the new session cookies onto the redirect, or the user arrives signed out

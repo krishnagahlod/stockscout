@@ -26,6 +26,7 @@ export function StockAutocomplete({
   const [isOpen, setIsOpen] = React.useState(false);
   
   const wrapperRef = React.useRef<HTMLDivElement>(null);
+  const picked = React.useRef(defaultValue); // the text a selection put in the box
 
   React.useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -59,9 +60,8 @@ export function StockAutocomplete({
     
     // Only search if it's different from the initial default (meaning user is actively typing)
     // Or just search anyway to show results if user clicks in.
-    if (debouncedQuery !== defaultValue || isOpen) {
-       searchStocks();
-    }
+    // Searching for the text a selection just filled in would reopen the list over the fields below.
+    if (debouncedQuery !== picked.current) searchStocks();
   }, [debouncedQuery]);
 
   return (
@@ -83,20 +83,21 @@ export function StockAutocomplete({
         />
       </div>
 
-      {isOpen && (loading || results.length > 0) && (
+      {isOpen && query.trim() !== "" && (loading || results.length > 0 || debouncedQuery === query) && (
         <div className="absolute top-full left-0 right-0 mt-1 z-50 bg-white rounded-md border shadow-lg overflow-hidden max-h-64 overflow-y-auto">
           {loading && (
              <div className="p-4 text-sm text-center text-muted-foreground">Searching...</div>
           )}
           {!loading && results.length === 0 && (
-             <div className="p-4 text-sm text-center text-muted-foreground">No stocks found.</div>
+             <div className="p-4 text-sm text-center text-muted-foreground">No match. We cover the Nifty 500 and a few ETFs.</div>
           )}
           {!loading && results.map((stock) => (
             <div
               key={stock.id}
               className="flex items-center p-3 hover:bg-slate-50 cursor-pointer border-b last:border-0 border-slate-100"
               onClick={() => {
-                setQuery(stock.symbol.replace('.NS', ''));
+                picked.current = stock.symbol.replace('.NS', '');
+                setQuery(picked.current);
                 setIsOpen(false);
                 onSelect(stock.symbol);
               }}

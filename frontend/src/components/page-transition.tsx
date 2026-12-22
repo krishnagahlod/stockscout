@@ -14,7 +14,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -10 }}
         transition={{ duration: 0.2 }}
-        className="h-full w-full"
+        className="min-h-full w-full" // min-, not h-full: a long page must push the footer down, not overflow onto it
       >
         {children}
       </motion.div>

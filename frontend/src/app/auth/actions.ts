@@ -62,6 +62,16 @@ export async function signup(formData: FormData) {
   redirect('/auth/login?message=' + encodeURIComponent(`We sent a confirmation link to ${email}. Open it (check spam too), then you're in.`))
 }
 
+export async function signInWithGoogle() {
+  const supabase = await createClient()
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: `${await siteOrigin()}/auth/confirm` },
+  })
+  if (error || !data.url) redirect('/auth/login?error=' + encodeURIComponent("Google sign-in isn't available right now. Use your email and password."))
+  redirect(data.url)
+}
+
 export async function requestPasswordReset(formData: FormData) {
   const email = field(formData, 'email')
   if (!email) redirect('/auth/forgot?error=' + encodeURIComponent('Enter the email you signed up with.'))

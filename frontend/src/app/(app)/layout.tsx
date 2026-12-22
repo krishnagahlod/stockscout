@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { ComplianceBanner } from "@/components/compliance-banner";
 import { BottomNav, SectionTabs } from "@/components/layout/bottom-nav";
 import Link from "next/link";
+import { Feedback } from "@/components/feedback";
 
 export default async function AppLayout({
   children,
@@ -49,6 +50,8 @@ export default async function AppLayout({
             <Link href="/disclaimer" className="underline underline-offset-2 hover:text-indigo-600">Disclaimer</Link>
             {" · "}
             <Link href="/sources" className="underline underline-offset-2 hover:text-indigo-600">Where our numbers come from</Link>
+            {" · "}
+            <Feedback />
           </p>
         </main>
         <BottomNav />

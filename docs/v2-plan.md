@@ -73,12 +73,18 @@ Data, fixed in the live database:
 - [x] 180 of the 500 companies had prices only from 21 Jul 2026 (an early history load had stopped part-way, mostly at names from K to Z). Their "worst fall in a year" was measured on five months and ranked against companies with a full year, which put them at the top of every "steady" list (LIC and Marico led "Steady big companies"). 178 now have history from Jan 2021, from Yahoo, added only before each company's first stored day and only where Yahoo's prices matched ours on the days both had (all 178 matched). Yahoo has nothing for Maharashtra Scooters or the old Tata Motors symbol. `backend/scripts/backfill_short_history.py`.
 - [x] "Worst fall in a year" now needs about ten months of prices (it was computed from as little as two days), so a newly listed company is left out of that ranking instead of winning it.
 
+Built the same day, from your answers (ship it all; keep everything behind login; next: Google sign-in, then settings and feedback):
+
+- [x] Settings (/settings, in the sidebar and the phone's More menu): change your name and your answer to "When prices fall, which sounds like you?", change password, sign out, and delete your account. Deleting removes the account with its holdings, saved ideas, practice trades and watchlist (database function `delete_my_account`, migration 20261222120000, applied).
+- [x] "Something confusing? Tell us" at the foot of every page: a short note saved with the page it was sent from (table `feedback`). To read them: Supabase, Table Editor, `feedback`. People can add notes but not read them.
+- [ ] "Continue with Google" on the log-in and sign-up pages: built, and hidden until Google sign-in is switched on (see "Waiting on you", item 5). A person who comes in with Google skips the confirmation email, and the first-run screen already has their name filled in.
+- [x] The email-link return page no longer follows a `next` address that points to another site.
+
 Still open after this check:
 
 - The confirmation email is Supabase's stock one: it comes from noreply@mail.app.supabase.io, says "an application powered by Supabase" and never names StockScout. Supabase's built-in sender is also limited to 2 emails an hour for the whole project, so the third friend to sign up in the same hour gets an error. Both go away with the Resend sender (see "Waiting on you").
 - The disclaimer page still describes an older product ("StockScout AI", "AI-generated insights, scores, and strategies"). It should be rewritten with the lawyer's opinion.
 - Nothing can be seen without an account: a shared link to a company page or the tip checker lands on the log-in page.
-- There is no settings screen: a person can't change their name, their answer from first-run, or delete their account.
 - Only two accounts have ever existed (yours and the QA one), so no outsider has used the app yet.
 
 ### Waiting on you (25 Nov 2026)
@@ -91,7 +97,9 @@ Still open after this check:
    - "Reset password": subject `Reset your StockScout password`, link `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/auth/reset`
    - Authentication, URL Configuration: Site URL must be `https://stockscout-five.vercel.app`.
    These links work in any browser, not only the one used to sign up. Tell me when it's done and I'll run the sign-up test again.
-5. **Before going public:** a securities lawyer's opinion on the wording and features, a written request to NSE about showing its data, and a decision on research analyst registration.
+   My recommendation: send as `StockScout <stockscout@golash.in>` now (any address at golash.in works, since the domain is verified), and move to a StockScout domain when you buy one. The least work for you: create a Supabase access token (supabase.com, your avatar, Account preferences, Access Tokens, Generate new token), add it to `backend/.env` as `SUPABASE_ACCESS_TOKEN=...`, and I do every step above and test it. The same token lets me switch on Google sign-in in Supabase once you have the two values from item 5.
+5. **Google sign-in (about 10 minutes, once).** In console.cloud.google.com: create a project called StockScout. APIs & Services, OAuth consent screen: External, app name StockScout, your support email; then publish it ("In production") so anyone can sign in, which needs no review for name and email only. Credentials, Create credentials, OAuth client ID, Web application: authorised JavaScript origin `https://stockscout-five.vercel.app`, authorised redirect URI `https://xbrzsspffzkqyeppohoy.supabase.co/auth/v1/callback`. Copy the Client ID and Client secret into Supabase (Authentication, Sign In / Providers, Google, enable), or give them to me with the token from item 4. Then I set `NEXT_PUBLIC_GOOGLE_SIGNIN=1` in Vercel, redeploy and test. Until you own a domain, Google's screen will say "continue to xbrzsspffzkqyeppohoy.supabase.co"; it works, it just looks plain.
+6. **Before going public:** a securities lawyer's opinion on the wording and features, a written request to NSE about showing its data, and a decision on research analyst registration.
 
 ### Filings: how they're read (backend/app/services/filings_service.py, Saturday Step 2d)
 

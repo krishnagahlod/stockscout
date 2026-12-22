@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { login } from '../actions'
-import { AuthShell, Field, Submit } from '../auth-shell'
+import { AuthShell, Field, GoogleButton, Submit } from '../auth-shell'
 
 export const metadata = { title: 'Log in | StockScout' }
 
@@ -14,6 +14,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       message={message}
       footer={<>New here? <Link href="/auth/signup" className="font-medium text-indigo-600 underline">Create an account</Link></>}
     >
+      <GoogleButton />
       <form action={login} className="grid gap-4">
         <Field id="email" name="email" type="email" label="Email" autoComplete="email" required />
         <Field id="password" name="password" type="password" label="Password" autoComplete="current-password" required />

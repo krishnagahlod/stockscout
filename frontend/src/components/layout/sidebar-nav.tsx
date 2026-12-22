@@ -26,6 +26,7 @@ export const navGroups: NavGroup[] = [
     { href: "/ideas", label: "Ideas" },
     { href: "/learn", label: "Learn" },
     { href: "/sources", label: "Where our numbers come from" },
+    { href: "/settings", label: "Settings" },
   ] },
 ];
 

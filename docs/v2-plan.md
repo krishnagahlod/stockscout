@@ -80,7 +80,11 @@ Built the same day, from your answers (ship it all; keep everything behind login
 - [ ] "Continue with Google" on the log-in and sign-up pages: built, and hidden until Google sign-in is switched on (see "Waiting on you", item 5). A person who comes in with Google skips the confirmation email, and the first-run screen already has their name filled in.
 - [x] The email-link return page no longer follows a `next` address that points to another site.
 
+After the backfill (checked 22 Dec 2026): 456 companies have three years or more of prices, 41 have one to three, 3 have under a year (Maharashtra Scooters, the old Tata Motors symbol, and Kwality Walls, a new listing). LIC's worst fall in a year now reads −19.5%, a smaller fall than 88% of the Nifty 500 (it read −11.7% and 97% on five months of prices). The database is at 351 MB of the free 500 MB.
+
 Still open after this check:
+
+- Six companies have a hole inside their price history that Yahoo can't fill either: Gujarat Gas and JB Chemicals (23 Feb to 22 Jul 2026), HEG and ICICI Prudential Life (23 Feb to 17 Jul 2026), GSPL (23 Feb to 11 May 2026) and Force Motors (6 Dec 2023 to 7 Feb 2024). Their charts show a blank stretch and their "worst fall in a year" can be wrong (Gujarat Gas shows a false 35% drop across its hole). The fix is to read those days from NSE's daily archive files; HEG also needs its split handled.
 
 - The confirmation email is Supabase's stock one: it comes from noreply@mail.app.supabase.io, says "an application powered by Supabase" and never names StockScout. Supabase's built-in sender is also limited to 2 emails an hour for the whole project, so the third friend to sign up in the same hour gets an error. Both go away with the Resend sender (see "Waiting on you").
 - The disclaimer page still describes an older product ("StockScout AI", "AI-generated insights, scores, and strategies"). It should be rewritten with the lawyer's opinion.
